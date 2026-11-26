@@ -1,0 +1,79 @@
+name: Update GitHub Analytics
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
+
+permissions: {}
+
+concurrency:
+  group: github-analytics
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check private stats token
+        id: token
+        env:
+          GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
+        run: |
+          if [[ -n "$GH_STATS_TOKEN" ]]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo 'Add the GH_STATS_TOKEN repository secret to enable private analytics updates. Existing cards were preserved.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out profile
+        if: steps.token.outputs.available == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+
+      - name: Generate stats card
+        if: steps.token.outputs.available == 'true'
+        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2
+        with:
+          card: stats
+          options: username=freddxvill&show_icons=true&include_all_commits=true&theme=algolia&hide_border=true&hide=contribs&bg_color=00000000&disable_animations=true
+          path: assets/github-stats.svg
+          token: ${{ secrets.GH_STATS_TOKEN }}
+          core_version: '2.2.0'
+          fail_on_error: 'true'
+
+      - name: Generate languages card
+        if: steps.token.outputs.available == 'true'
+        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2
+        with:
+          card: top-langs
+          options: username=freddxvill&layout=compact&hide_border=true&bg_color=00000000&langs_count=8&theme=algolia&disable_animations=true
+          path: assets/top-langs.svg
+          token: ${{ secrets.GH_STATS_TOKEN }}
+          core_version: '2.2.0'
+          fail_on_error: 'true'
+
+      - name: Commit updated cards
+        if: steps.token.outputs.available == 'true'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ('github-stats.svg', 'top-langs.svg'):
+              path = Path('assets') / name
+              svg = '\n'.join(line.rstrip() for line in path.read_text(encoding='utf-8').splitlines()).rstrip() + '\n'
+              path.write_text(svg, encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/github-stats.svg assets/top-langs.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m 'docs: update GitHub Analytics cards'
+          git push origin HEAD:main
