@@ -47,12 +47,3 @@ Outside of work, I enjoy running and exploring philosophical questions about AI 
 I'm interested in **Data Science, Machine Learning and AI Engineering** opportunities, and in collaborations that turn data into useful products.
 
 Have a project in mind? **[Let's talk](mailto:fvillcavillegas@gmail.com)** — or explore more of my work on my **[portfolio](https://freddxvill.github.io/)**.
-
-## GitHub Analytics
-
-<p align="center">
-  <a href="https://github.com/freddxvill">
-    <img height="170" src="./assets/github-stats.svg" alt="Freddy's GitHub statistics">
-    <img height="170" src="./assets/top-langs.svg" alt="Freddy's most used programming languages">
-  </a>
-</p>
